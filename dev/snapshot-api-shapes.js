@@ -19,20 +19,35 @@
     return typeof body;
   };
 
+  // NOTE: endpoint names changed server-side on 2026-12-16 (Tbone renamed
+  // several list routes). Old -> new, with old paths that now 404:
+  //   /cardinfo/     -> /cards/          (bare array)
+  //   /heroinfo/     -> /heroes/         ({count, results})
+  //   /keeporscrap/  -> /keep-or-scrap/  (count stayed /keeporscrap/count/)
+  //   /user-cards/   -> /collection/     ({authenticated,profile_id,cards,catalog,missing_cards})
+  // (/user-cards/ sub-routes create|count|classes|available|<id> are unchanged.)
   const endpoints = [
     '/profile/me/',
-    '/user-cards/',
+    '/collection/',
+    '/user-cards/count/',
     '/user-cards/classes/?side=Plants',
     '/user-cards/classes/?side=Zombie',
-    '/cardinfo/',
+    '/cards/',
     '/card-count/',
     '/decklists/',
     '/decklist-count/',
-    '/heroinfo/',
+    '/heroes/',
+    '/keep-or-scrap/',
     '/profiles/',
     '/profiles/count/',
     '/user-decks/',
+    '/legacy-decklists/',
+    '/public-decks/',
   ];
+
+  // Routes that MUST be gone now (so a future snapshot catches it if Tbone
+  // ever restores or re-renames them, instead of us silently guessing).
+  const shouldBe404 = ['/cardinfo/', '/heroinfo/', '/keeporscrap/', '/user-cards/'];
 
   console.log('--- pvzhtbot.com API shape snapshot ---');
   for (const path of endpoints) {
@@ -61,6 +76,19 @@
     }
   } catch (err) {
     console.log(`ERROR available/: ${err.message}`);
+  }
+
+  // Drift check: confirm the old renamed paths really are gone. If one of
+  // these starts returning 200 again, the mapping above needs revisiting.
+  console.log('--- drift check (these should all be 404) ---');
+  for (const path of shouldBe404) {
+    try {
+      const { status } = await get(path);
+      const flag = status === 404 ? 'ok (gone)' : `!! UNEXPECTED ${status} — endpoint map may be stale`;
+      console.log(`${status} ${path}  ${flag}`);
+    } catch (err) {
+      console.log(`ERROR ${path}: ${err.message}`);
+    }
   }
 
   console.log('--- done ---');
