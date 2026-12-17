@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Greenhouse
 // @namespace    https://pvzhtbot.com
-// @version      0.3.1.202611040246
+// @version      0.3.1.202612170451
 // @description  Greenhouse - an unofficial plugin-based client mod for pvzhtbot.com (collection tracker, deck buildability, hero reference, and more). Not affiliated with pvzhtbot.com; using it violates the site's Terms of Service.
 // @author       Keira
 // @match        https://pvzhtbot.com/*
@@ -12,7 +12,7 @@
 // @updateURL    https://raw.githubusercontent.com/KeiraOMG0/pvzhtbot-mod/master/userscript/dist/pvzhtbot-mod.meta.js
 // @downloadURL  https://raw.githubusercontent.com/KeiraOMG0/pvzhtbot-mod/master/userscript/dist/pvzhtbot-mod.user.js
 // ==/UserScript==
-var __PVZHTBOT_MOD_BUILD_ID__ = "1793760385740";
+var __PVZHTBOT_MOD_BUILD_ID__ = "1797483112996";
 (() => {
   // <define:__GREENHOUSE_URLS__>
   var define_GREENHOUSE_URLS_default = { repo: "https://github.com/KeiraOMG0/pvzhtbot-mod", install: "https://raw.githubusercontent.com/KeiraOMG0/pvzhtbot-mod/master/userscript/dist/pvzhtbot-mod.user.js", meta: "https://raw.githubusercontent.com/KeiraOMG0/pvzhtbot-mod/master/userscript/dist/pvzhtbot-mod.meta.js", buildId: "https://raw.githubusercontent.com/KeiraOMG0/pvzhtbot-mod/master/userscript/dist/build-id.txt", devServer: "http://127.0.0.1:8787" };
@@ -212,14 +212,26 @@ var __PVZHTBOT_MOD_BUILD_ID__ = "1793760385740";
       return this._get(`/profile/${encodeURIComponent(username)}/cards/`);
     }
     // ---- Cards ----
+    /**
+     * CONFIRMED 2026-12-16 (live): GET /cards/ — bare array of card objects
+     * (cardid, card_name, card_type, side, set_rarity, ability, thumbnail…).
+     * Renamed from /cardinfo/ server-side (old path now 404s).
+     */
     async getAllCardInfo() {
-      return this._get("/cardinfo/");
+      return this._get("/cards/");
     }
     async getCardCount() {
       return this._get("/card-count/");
     }
+    /**
+     * CONFIRMED 2026-12-16 (live): GET /collection/ — renamed from
+     * /user-cards/ (old path now 404s). Returns
+     * {authenticated, profile_id, cards, catalog, missing_cards} where
+     * `cards` is [{id, card_name, quantity, card:{…full card…}}]. Consumers
+     * that read `res.cards[].card_name` / `.quantity` keep working unchanged.
+     */
     async getMyCards() {
-      return this._get("/user-cards/");
+      return this._get("/collection/");
     }
     async getClasses(side) {
       return this._get(`/user-cards/classes/?side=${encodeURIComponent(side)}`);
@@ -299,8 +311,13 @@ var __PVZHTBOT_MOD_BUILD_ID__ = "1793760385740";
       return this._get("/public-decks/");
     }
     // ---- Heroes ----
+    /**
+     * CONFIRMED 2026-12-16 (live): GET /heroes/ — renamed from /heroinfo/
+     * (old path now 404s). Returns {count, results:[…]} (still the shape
+     * hero-reference destructures as `{ results }`).
+     */
     async getAllHeroInfo() {
-      return this._get("/heroinfo/");
+      return this._get("/heroes/");
     }
     // ---- Guides / misc ----
     /**
@@ -309,9 +326,13 @@ var __PVZHTBOT_MOD_BUILD_ID__ = "1793760385740";
      * card_class, image, reasoning, creator, faq}. `reasoning` is text with
      * `Craft:`/`Use:`/`Hold:`/`Usable:`/`Niche:` section lines and
      * **bold** card names. Read by /keeporscrap.
+     *
+     * CONFIRMED 2026-12-16 (live): the LIST path was renamed to
+     * /keep-or-scrap/ (old /keeporscrap/ now 404s); the count path stayed
+     * /keeporscrap/count/.
      */
     async getKeepOrScrap() {
-      return this._get("/keeporscrap/");
+      return this._get("/keep-or-scrap/");
     }
     /** CONFIRMED 2026-11-03: GET /site-updates/ - bare array of {id, title, page_url, content, category, published, ...}. Read by /updates. */
     async getSiteUpdates() {
